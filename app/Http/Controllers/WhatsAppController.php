@@ -121,7 +121,7 @@ class WhatsAppController extends Controller
                 $fileName = $mediaId . '.' . $extension;
 
                 // 4️⃣ Subir a Firebase Storage (Service Account)
-                $firebaseUrl = $this->storageService->upload(
+                $mediaPath = $this->storageService->upload(
                     $binary,
                     $mimeType,
                     $fileName
@@ -132,7 +132,7 @@ class WhatsAppController extends Controller
                     'direction'  => 'INCOMING',
                     'type'       => $type,
                     'text'       => $caption,
-                    'media_url'  => $firebaseUrl,
+                    'media_url'  => $mediaPath,
                     'media_type' => $mimeType,
                     'message_id' => $metaMessageId,
                 ]);
@@ -271,7 +271,7 @@ class WhatsAppController extends Controller
             $extension = $file->getClientOriginalExtension() ?: 'bin';
             $fileName = time() . "_" . $originalName;
 
-            $firebaseUrl = $this->storageService->upload(
+            $mediaPath = $this->storageService->upload(
                 $binary,
                 $mimeType,
                 $fileName
@@ -299,7 +299,7 @@ class WhatsAppController extends Controller
             'direction'  => 'OUTGOING',
             'type'       => $type,
             'text'       => $lastText,
-            'media_url'  => $firebaseUrl,
+            'media_url'  => $mediaPath,
             'media_type' => $mimeType,
             'message_id' => $metaMessageId,
         ]);
@@ -335,8 +335,21 @@ class WhatsAppController extends Controller
      */
     public function getMessages($conversationId)
     {
-        return \App\Models\Message::where('conversation_id', $conversationId)
+        $messages = \App\Models\Message::where('conversation_id', $conversationId)
             ->orderBy('sent_at', 'ASC')
             ->get();
+
+        // Agregar signed url
+        $messages->transform(function ($m) {
+            if (!empty($m->media_url)) {
+                // media_url ahora contiene el PATH
+                $m->media_url = $this->storageService->getSignedUrl($m->media_url, 60);
+            }
+            return $m;
+        });
+        
+
+        return $messages;
     }
+
 }

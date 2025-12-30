@@ -36,7 +36,7 @@ class JwtMiddleware
             }
 
             // Asignar usuario autenticado al request
-            $request->merge(['auth_user' => $user]);
+            $request->auth_user = $user;
             auth()->setUser($user);
 
         } catch (Exception $e) {
